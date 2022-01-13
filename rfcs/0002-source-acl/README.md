@@ -146,19 +146,39 @@ spec:
 
 ### Alternatives
 
+#### Admission controllers
+
 An alternative solution to source ACLs is showcased in the current multi-tenancy example, where an
 admission controller such as Kyverno or OPA Gatekeeper is used to block cross-namespace access to sources.
+
+The current proposal offers the same feature but without the need to manager yet another controller to guard
+sources.
+
+#### Kubernetes RBAC
 
 Another alternative is to rely on impersonation and create a `ClusterRoleBinding` per named source and tenant account
 as described in [fluxcd/flux2#582](https://github.com/fluxcd/flux2/pull/582). 
 
-Yes another alternative is to introduce a new API kind `SourceReflection` as described in
+The current proposal is more flexible than RBAC and implies less work for Flux users. ALCs act more like
+Kubernetes Network Policies where access is define based on labels, with RBAC every time a namespace is added,
+the platform admins have to create new RBAC to target that namespace.
+
+#### Source reflection CRD
+
+Yet another alternative is to introduce a new API kind `SourceReflection` as described in
 [fluxcd/flux2#582-821027543](https://github.com/fluxcd/flux2/pull/582#issuecomment-821027543).
 
-And finally, this is more of an improvement of the current proposal, is for source-controller to compile the ACLs
-to Kubernetes RBAC and dynamically create `ClusterRoleBindings` for all tenants accounts
-every time a source or namespace changes as described in
-[fluxcd/flux2#582-821388906](https://github.com/fluxcd/flux2/pull/582#issuecomment-821388906).
+The current proposal allows the owner to define the access control list on the source object, instead
+of creating objects in namespaces where it has no control over.
+
+#### Remove cross-namespace refs
+
+An alternative is to simply remove cross-namespace references from the Flux API.
+
+I personally find this unacceptable as it would break the current behavior and people would 
+have to make substantial changes to their repo structure and workflow. In some cases, this would
+mean source-controller would use way more memory and network bandwidth that grows with
+each namespace that uses the same Git or Helm repository.
 
 ## Implementation History
 
